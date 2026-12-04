@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seatback</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230F1B2D%22/><path d=%22M6 16h17m-5-6 6 6-6 6%22 stroke=%22%23F2A03D%22 stroke-width=%223%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0F1B2D;
+    --navy-raised: #16273F;
+    --navy-line: #2A3F5E;
+    --cream: #F5EFE3;
+    --muted: #8DA0BC;
+    --amber: #F2A03D;
+    --amber-dim: #B97A2C;
+    --green: #7DD3A8;
+    --radius: 14px;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--navy);
+    color: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .mono { font-family: 'Space Mono', monospace; }
+
+  a { color: var(--amber); }
+
+  header.top {
+    position: sticky;
+    top: 0;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 16px;
+    background: linear-gradient(to bottom, var(--navy) 85%, transparent);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    z-index: 5;
+  }
+  header.top .brand {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+  }
+  header.top .brand .dot { color: var(--amber); }
+  header.top .tag { font-size: 12px; color: var(--muted); }
+
+  main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 20px 64px;
+  }
+
+  /* ---------- intro / empty state ---------- */
+  .intro {
+    padding: 24px 0 8px;
+  }
+  .intro h1 {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: clamp(28px, 7vw, 40px);
+    line-height: 1.08;
+    margin: 0 0 12px;
+    letter-spacing: -0.5px;
+  }
+  .intro p {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
+    margin: 0 0 24px;
+    max-width: 52ch;
+  }
+
+  .input-panel {
+    background: var(--navy-raised);
+    border: 1px solid var(--navy-line);
+    border-radius: var(--radius);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .input-panel label {
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  textarea#jsonInput {
+    width: 100%;
+    min-height: 140px;
+    resize: vertical;
+    background: var(--navy);
+    border: 1px solid var(--navy-line);
+    border-radius: 10px;
+    color: var(--cream);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 12px;
+  }
+  textarea#jsonInput:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  button, .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 12px;
+    border: 1px solid var(--navy-line);
+    background: transparent;
+    color: var(--cream);
+    padding: 12px 16px;
+    min-height: 44px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  button.primary {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #1B1206;
+  }
+  button.ghost {
+    background: transparent;
+  }
+  button:hover { border-color: var(--amber); }
+  button.primary:hover { background: var(--amber-dim); border-color: var(--amber-dim); }
+
+  .samples {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .samples .label { font-size: 12px; color: var(--muted); }
+  .sample-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sample-buttons button { font-size: 13px; padding: 9px 12px; min-height: 40px; }
+
+  #error {
+    display: none;
+    background: #3B1A1A;
+    border: 1px solid #7A3B3B;
+    color: #F5C6C6;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+
+  /* ---------- results ---------- */
+  #results { display: none; flex-direction: column; gap: 28px; }
+
+  .leg-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 20px 0 6px;
+  }
+  .leg-head .code {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 40px;
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+  .leg-head .code .city {
+    display: block;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0;
+    margin-top: 4px;
+    text-align: center;
+  }
+  .leg-head svg { flex-shrink: 0; }
+
+  .leg-meta {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--muted);
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--navy-line);
+  }
+  .leg-meta .mode {
+    font-weight: 700;
+    color: var(--amber);
+  }
+
+  .pick {
+    background: var(--navy-raised);
+    border: 1px solid var(--navy-line);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pick .tier {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    color: var(--amber);
+    text-transform: uppercase;
+  }
+  .pick h3 {
+    margin: 0;
+    font-family: 'Space Mono', monospace;
+    font-size: 21px;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  .pick .sub { font-size: 13px; color: var(--muted); }
+  .pick .why { font-size: 15px; line-height: 1.45; }
+  .fit {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    width: fit-content;
+  }
+  .fit.fits { color: var(--green); }
+  .fit.tight { color: var(--amber); }
+  .avail {
+    border-top: 1px solid var(--navy-line);
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .avail .streams { font-size: 14px; font-weight: 700; }
+  .avail .dl { font-size: 13px; color: var(--muted); }
+  .avail .backup { font-size: 13px; color: var(--muted); }
+
+  .checked {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    padding-top: 4px;
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+
+  .get-skill {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--navy-line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .get-skill .label { font-size: 12px; color: var(--muted); }
+  .get-skill .fine { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.45; }
+  a.btn { color: var(--cream); }
+  a.btn.primary-link { background: var(--amber); border-color: var(--amber); color: #1B1206; }
+  a.btn.primary-link:hover { background: var(--amber-dim); border-color: var(--amber-dim); }
+
+  footer {
+    max-width: 640px;
+    margin: 32px auto 0;
+    padding: 20px 20px 0;
+    border-top: 1px solid var(--navy-line);
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  @media (prefers-color-scheme: light) {
+    /* Seatback is deliberately a dark boarding-pass UI at any time of day; no light variant. */
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">SEAT<span class="dot">·</span>BACK</div>
+  <div class="tag">what to watch, matched to the flight</div>
+</header>
+
+<main>
+
+  <section id="intro" class="intro">
+    <h1>Paste a trip.<br>Get a flight's worth of movies.</h1>
+    <p>Seatback is a Claude skill that reads your flight from Gmail, then hands back movie picks matched to the destination and the time in the air. Run the skill, copy the JSON block it returns, and drop it in below.</p>
+
+    <div class="input-panel">
+      <label for="jsonInput">Seatback JSON output</label>
+      <textarea id="jsonInput" placeholder="{&#10;  &quot;checked_on&quot;: &quot;2026-10-06&quot;,&#10;  &quot;region&quot;: &quot;US&quot;,&#10;  &quot;legs&quot;: [ ... ]&#10;}" aria-describedby="error"></textarea>
+      <div class="row">
+        <button class="primary" id="renderBtn" type="button">Show my picks</button>
+        <button class="ghost" id="clearBtn" type="button">Clear</button>
+      </div>
+      <div id="error" role="alert"></div>
+    </div>
+
+    <div class="samples">
+      <div class="label">No JSON handy? Load a sample run</div>
+      <div class="sample-buttons">
+        <button type="button" data-sample="vegas">Las Vegas ⇄ Denver</button>
+        <button type="button" data-sample="tokyo">→ Tokyo</button>
+        <button type="button" data-sample="minneapolis">Minneapolis ⇄ Denver</button>
+      </div>
+    </div>
+    <div class="get-skill">
+      <div class="label">Want to run it on your own trips?</div>
+      <div class="row">
+        <a class="btn primary-link" href="seatback-skill.zip" download>Download the skill</a>
+        <a class="btn" href="https://github.com/connerdowney/seatback">See how it works</a>
+      </div>
+      <p class="fine">Add the zip as a custom skill in Claude and connect Gmail. Then ask what to watch on your next flight.</p>
+    </div>
+  </section>
+
+  <section id="results" aria-live="polite"></section>
+
+</main>
+
+<footer>
+  Seatback checks availability at the time the skill runs; streaming catalogs change. Nothing here is stored — this page only reads the JSON you paste or link to.<br>
+  <a href="https://github.com/connerdowney/seatback" id="githubLink">View on GitHub</a>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAMPLES = {
+    vegas: {
+      checked_on: "2026-10-05",
+      region: "US",
+      demo: true,
+      legs: [
+        {
+          origin: "DEN", destination: "LAS",
+          origin_city: "Denver", destination_city: "Las Vegas",
+          date: "2026-11-14", flight_number: "WN 1842",
+          flight_minutes: 120, mode: "leaving",
+          picks: [
+            {
+              title: "Ocean's Eleven", year: 2001, runtime_minutes: 116, tier: "on-the-nose",
+              why: "A heist movie with a fountain finale, so you land already dressed for the part.",
+              fit: "tight",
+              availability: { streams_on: [], download: "unconfirmed", rent_or_buy_on: ["Prime Video", "Apple TV"] }
+            },
+            {
+              title: "Viva Las Vegas", year: 1964, runtime_minutes: 86, tier: "vibe",
+              why: "Elvis, neon, and a go-kart race — the Vegas of before you were born and just as fun.",
+              fit: "fits",
+              availability: { streams_on: [], download: "unconfirmed", rent_or_buy_on: ["Apple TV"] }
+            }
+          ]
+        },
+        {
+          origin: "LAS", destination: "DEN",
+          origin_city: "Las Vegas", destination_city: "Denver",
+          date: "2026-11-17", flight_number: "WN 2210",
+          flight_minutes: 120, mode: "returning",
+          picks: [
+            {
+              title: "The Hangover", year: 2009, runtime_minutes: 100, tier: "on-the-nose",
+              why: "The morning after, played for laughs. You are the case study.",
+              fit: "fits",
+              availability: { streams_on: [], download: "unconfirmed", rent_or_buy_on: ["Prime Video"] }
+            },
+            {
+              title: "Fear and Loathing in Las Vegas", year: 1998, runtime_minutes: 118, tier: "vibe",
+              why: "The Vegas comedown as a fever dream, for when you're too fried for plot.",
+              fit: "tight",
+              availability: { streams_on: [], download: "unconfirmed", rent_or_buy_on: ["Apple TV"] }
+            }
+          ]
+        }
+      ]
+    },
+    tokyo: {
+      checked_on: "2026-10-05",
+      region: "US",
+      demo: true,
+      legs: [
+        {
+          origin: "DEN", destination: "HND",
+          origin_city: "Denver", destination_city: "Tokyo",
+          date: "2026-12-02", flight_number: "",
+          flight_minutes: 720, flight_minutes_estimated: true, mode: "leaving",
+          picks: [
+            {
+              title: "Tampopo", year: 1985, runtime_minutes: 114, tier: "made-there",
+              why: "A noodle-shop comedy that will make you very hungry for exactly the meals you're about to eat.",
+              fit: "fits",
+              availability: { streams_on: [], download: "unconfirmed", rent_or_buy_on: ["Apple TV"] }
+            },
+            {
+              title: "Lost in Translation", year: 2003, runtime_minutes: 102, tier: "on-the-nose",
+              why: "The neon, the jet lag, and the feeling of being wonderfully out of place, before you've even landed.",
+              fit: "fits",
+              availability: { streams_on: [], download: "unconfirmed", rent_or_buy_on: ["Prime Video"] }
+            }
+          ]
+        }
+      ]
+    },
+    minneapolis: {
+      checked_on: "2026-10-05",
+      region: "US",
+      demo: true,
+      legs: [
+        {
+          origin: "DEN", destination: "MSP",
+          origin_city: "Denver", destination_city: "Minneapolis",
+          date: "2026-10-20", flight_number: "",
+          flight_minutes: 115, mode: "leaving",
+          picks: [
+            {
+              title: "Fargo", year: 1996, runtime_minutes: 98, tier: "vibe",
+              why: "Minnesota nice, Minnesota cold, and a very polite crime spree, right on schedule for the landing.",
+              fit: "fits",
+              availability: { streams_on: [], download: "unconfirmed", rent_or_buy_on: ["Apple TV"] }
+            },
+            {
+              title: "Purple Rain", year: 1984, runtime_minutes: 111, tier: "made-there",
+              why: "Prince at First Avenue, the Minneapolis sound in its home club.",
+              fit: "tight",
+              availability: { streams_on: [], download: "unconfirmed", rent_or_buy_on: ["Prime Video"] }
+            }
+          ]
+        },
+        {
+          origin: "MSP", destination: "DEN",
+          origin_city: "Minneapolis", destination_city: "Denver",
+          date: "2026-10-23", flight_number: "",
+          flight_minutes: 115, mode: "returning",
+          picks: [
+            {
+              title: "The Mighty Ducks", year: 1992, runtime_minutes: 104, tier: "on-the-nose",
+              why: "A Minneapolis hockey underdog story, warm enough to carry you back over the Rockies.",
+              fit: "fits",
+              availability: { streams_on: [], download: "unconfirmed", rent_or_buy_on: ["Disney+"] }
+            },
+            {
+              title: "A Serious Man", year: 2009, runtime_minutes: 106, tier: "vibe",
+              why: "A Coen brothers look at a Minnesota suburb, for the flight home when you feel like thinking.",
+              fit: "tight",
+              availability: { streams_on: [], download: "unconfirmed", rent_or_buy_on: ["Apple TV"] }
+            }
+          ]
+        }
+      ]
+    }
+  };
+
+  var $intro = document.getElementById("intro");
+  var $results = document.getElementById("results");
+  var $input = document.getElementById("jsonInput");
+  var $error = document.getElementById("error");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function fmtMinutes(min) {
+    if (min == null) return "—";
+    var h = Math.floor(min / 60), m = min % 60;
+    if (h === 0) return m + " min";
+    if (m === 0) return h + " h";
+    return h + " h " + m + " min";
+  }
+
+  function tierLabel(t) {
+    return { "on-the-nose": "On the nose", "vibe": "Vibe", "made-there": "Made there" }[t] || t;
+  }
+
+  var arrowSvg = '<svg width="54" height="20" viewBox="0 0 64 24" fill="none" stroke="#F2A03D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h54"></path><path d="M48 5l8 7-8 7"></path></svg>';
+  var checkSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>';
+  var warnSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"></path><path d="M12 10v4"></path></svg>';
+
+  function renderPick(p, demo) {
+    var fitClass = p.fit === "tight" ? "tight" : "fits";
+    var fitIcon = p.fit === "tight" ? warnSvg : checkSvg;
+    var fitText = p.fit === "tight" ? "Tight fit" : "Fits, with time to spare";
+    var avail = p.availability || {};
+    var streamsLine = (avail.streams_on && avail.streams_on.length)
+      ? "Streams on " + avail.streams_on.join(", ")
+      : (demo ? "Streaming service checked live when the skill runs" : "Not on a streaming service right now");
+    var dlLabel = { yes: "Downloadable", no: "Not downloadable", "tier-dependent": "Downloadable on some tiers", unconfirmed: "Download support unconfirmed" }[avail.download] || "Download support unconfirmed";
+    var backup = (!demo && avail.rent_or_buy_on && avail.rent_or_buy_on.length) ? "Backup: rent or buy on " + esc(avail.rent_or_buy_on.join(", ")) : "";
+
+    return (
+      '<div class="pick">' +
+        '<div class="tier">' + esc(tierLabel(p.tier)) + '</div>' +
+        '<h3>' + esc(p.title) + '</h3>' +
+        '<div class="sub">' + (p.year || '') + (p.runtime_minutes ? ' · ' + fmtMinutes(p.runtime_minutes) : '') + '</div>' +
+        '<div class="why">' + esc(p.why || '') + '</div>' +
+        '<div class="fit ' + fitClass + '">' + fitIcon + fitText + '</div>' +
+        '<div class="avail">' +
+          '<div class="streams">' + esc(streamsLine) + '</div>' +
+          '<div class="dl">' + esc(dlLabel) + '</div>' +
+          (backup ? '<div class="backup">' + backup + '</div>' : '') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderLeg(leg, demo) {
+    var modeLabel = leg.mode === "returning" ? "Returning" : "Leaving";
+    var flightTime = fmtMinutes(leg.flight_minutes) + (leg.flight_minutes_estimated ? " (estimated)" : "");
+    var picks = (leg.picks || []).map(function (p) { return renderPick(p, demo); }).join("");
+
+    return (
+      '<div class="leg">' +
+        '<div class="leg-head">' +
+          '<div class="code mono">' + esc(leg.origin) + '<span class="city">' + esc(leg.origin_city || '') + '</span></div>' +
+          arrowSvg +
+          '<div class="code mono">' + esc(leg.destination) + '<span class="city">' + esc(leg.destination_city || '') + '</span></div>' +
+        '</div>' +
+        '<div class="leg-meta">' +
+          '<span class="mode">' + modeLabel + '</span>' +
+          '<span>' + flightTime + '</span>' +
+          (leg.date ? '<span>' + esc(leg.date) + '</span>' : '') +
+        '</div>' +
+        picks +
+      '</div>'
+    );
+  }
+
+  function showError(msg) {
+    $error.textContent = msg;
+    $error.style.display = "block";
+  }
+  function clearError() {
+    $error.style.display = "none";
+    $error.textContent = "";
+  }
+
+  function render(data) {
+    clearError();
+    if (!data || !Array.isArray(data.legs) || data.legs.length === 0) {
+      showError("That doesn't look like Seatback output — I need a \"legs\" array with at least one leg.");
+      return;
+    }
+    var html = data.legs.map(function (l) { return renderLeg(l, !!data.demo); }).join("");
+    html += '<div class="checked">Checked ' + esc(data.checked_on || "an earlier date") + ', ' + esc(data.region || "US") + ' availability. Download before you board.' +
+      (data.demo ? '<br>This is a sample run. The real skill checks where each movie streams and whether it can be downloaded.' : '') +
+      '</div>';
+    html += '<div class="toolbar">' +
+      '<button class="ghost" id="shareBtn" type="button">Copy shareable link</button>' +
+      '<button class="ghost" id="backBtn" type="button">Load a different trip</button>' +
+      '</div>';
+
+    $results.innerHTML = html;
+    $results.style.display = "flex";
+    $intro.style.display = "none";
+
+    document.getElementById("backBtn").addEventListener("click", function () {
+      $results.style.display = "none";
+      $intro.style.display = "block";
+      history.replaceState(null, "", location.pathname + location.search);
+      window.scrollTo(0, 0);
+    });
+    document.getElementById("shareBtn").addEventListener("click", function (e) {
+      var url = location.origin + location.pathname + "#data=" + encodeURIComponent(toBase64(JSON.stringify(data)));
+      navigator.clipboard && navigator.clipboard.writeText(url).then(function () {
+        var btn = e.currentTarget;
+        var original = btn.textContent;
+        btn.textContent = "Link copied";
+        setTimeout(function () { btn.textContent = original; }, 1800);
+      });
+    });
+
+    window.scrollTo(0, 0);
+  }
+
+  function toBase64(str) {
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+  function fromBase64(b64) {
+    return decodeURIComponent(escape(atob(b64)));
+  }
+
+  function tryParseAndRender(text) {
+    var data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      showError("That doesn't parse as JSON. Paste the whole fenced block the skill returned, starting with { and ending with }.");
+      return;
+    }
+    render(data);
+  }
+
+  document.getElementById("renderBtn").addEventListener("click", function () {
+    tryParseAndRender($input.value.trim());
+  });
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    $input.value = "";
+    clearError();
+    $input.focus();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sample]"), function (btn) {
+    btn.addEventListener("click", function () {
+      var key = btn.getAttribute("data-sample");
+      render(SAMPLES[key]);
+    });
+  });
+
+  // Autoload from URL hash: #data=<base64 json>
+  (function autoload() {
+    var hash = location.hash || "";
+    var m = hash.match(/data=([^&]+)/);
+    if (!m) return;
+    try {
+      var json = fromBase64(decodeURIComponent(m[1]));
+      var data = JSON.parse(json);
+      render(data);
+    } catch (e) {
+      showError("The link's data couldn't be read. It may be corrupted or truncated.");
+    }
+  })();
+
+  // Try to point the GitHub link at this page's own repo if it's served from GitHub Pages.
+  (function fixGithubLink() {
+    var h = location.hostname;
+    var m = h.match(/^([^.]+)\.github\.io$/);
+    if (m) {
+      document.getElementById("githubLink").href = "https://github.com/" + m[1] + "/seatback";
+    }
+  })();
+})();
+</script>
+</body>
+</html>

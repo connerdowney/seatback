@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Seatback output",
+  "type": "object",
+  "required": ["checked_on", "region", "legs"],
+  "properties": {
+    "checked_on": { "type": "string", "description": "ISO date the availability was checked" },
+    "region": { "type": "string", "description": "Availability region, default US" },
+    "legs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["origin", "destination", "mode", "flight_minutes", "picks"],
+        "properties": {
+          "origin": { "type": "string", "description": "IATA code" },
+          "destination": { "type": "string", "description": "IATA code" },
+          "origin_city": { "type": "string" },
+          "destination_city": { "type": "string" },
+          "date": { "type": "string" },
+          "flight_number": { "type": "string" },
+          "flight_minutes": { "type": "integer" },
+          "flight_minutes_estimated": { "type": "boolean" },
+          "mode": { "enum": ["leaving", "returning"] },
+          "picks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["title", "year", "runtime_minutes", "tier", "why", "fit", "availability"],
+              "properties": {
+                "title": { "type": "string" },
+                "year": { "type": "integer" },
+                "runtime_minutes": { "type": "integer" },
+                "tier": { "enum": ["on-the-nose", "vibe", "made-there"] },
+                "why": { "type": "string" },
+                "fit": { "enum": ["fits", "tight"] },
+                "availability": {
+                  "type": "object",
+                  "required": ["streams_on", "download"],
+                  "properties": {
+                    "streams_on": { "type": "array", "items": { "type": "string" } },
+                    "download": { "enum": ["yes", "no", "tier-dependent", "unconfirmed"] },
+                    "rent_or_buy_on": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
