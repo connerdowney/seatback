@@ -1,6 +1,6 @@
 ---
 name: seatback
-description: Recommends movies to watch on a flight, matched to the destination, the flight length, and whether the traveler is leaving or returning. Use when the user asks what to watch on an upcoming flight or trip, mentions Seatback, or wants trip-themed movie picks. Finds the flight in Gmail or Google Calendar, confirms it with the user, then picks and verifies movies and reports where they stream and whether they can be downloaded.
+description: Recommends movies to watch on a flight, matched to the destination, the flight length, and whether the traveler is heading out or coming home. Use when the user asks what to watch on an upcoming flight or trip, mentions Seatback, or wants trip-themed movie picks. Asks for the trip, then picks and verifies movies and reports where they stream and whether they can be downloaded.
 ---
 
 # Seatback
@@ -11,51 +11,34 @@ This skill is a method run on demand. There is no catalog. Quality comes from `r
 
 ## Ground rules
 
-1. Read-only. Store nothing. Email and calendar content is used only to find trip details.
-2. During MVP, always confirm the itinerary with the user before picking anything.
-3. Never present a title that has not passed the verify step. Drop, do not guess.
-4. Never repeat a title across legs of the same trip (dedupe).
-5. If anything is missing or ambiguous, ask. Do not fill gaps silently.
+1. Store nothing about the trip beyond this conversation.
+2. Never present a title that has not passed the verify step. Drop, do not guess.
+3. Never repeat a title across legs of the same trip (dedupe).
+4. If anything is missing or ambiguous, ask. Do not fill gaps silently.
 
-## Step 1: Find the trip
+## Step 1: Ask for the trip
 
-- If Gmail is connected, search for airline confirmations. Useful queries:
-  - `subject:(itinerary OR "flight confirmation" OR "e-ticket" OR "booking confirmation") newer_than:120d`
-  - `from:(united OR delta OR southwest OR american OR alaska OR jetblue OR frontier) newer_than:120d`
-- If dates or routes are missing, check Google Calendar for trip events.
-- If several upcoming trips match, list them briefly and ask which one.
-- If neither source is connected, or nothing is found, ask the user for origin, destination, and date.
+If the user hasn't already said, ask in one short message:
 
-## Step 2: Extract
+> Where are you flying from and to, and is this flight heading out or coming home? A date and flight time help too, but they're optional.
 
-For each flight leg capture: origin and destination (IATA codes plus city names), departure date, flight number if present, and scheduled flight time.
+Accept anything from "LAS to DEN tomorrow" to a pasted itinerary. If they mention a round trip, treat it as two legs.
 
-Use the flight time shown in the confirmation. If it is not shown, estimate it from the route and mark it "estimated" in the confirm step.
+## Step 2: Fill in the details
 
-## Step 3: Confirm (required in MVP)
+For each leg: origin and destination (IATA codes plus city names), date if given, and scheduled flight time. If the flight time isn't given, estimate it from the route and say it's estimated in the output. Don't stop to confirm unless something is genuinely unclear (an ambiguous city, a missing destination).
 
-Show what you extracted and stop. Use this shape:
+## Step 3: Set the mode per leg
 
-> Here is what I found. Is this right?
-> - LAS to DEN, [date], [flight no.], about 2 h (from confirmation)
-> - Mode: returning (Denver is your home airport)
->
-> Reply "yes" to continue or tell me what to fix.
-
-Do not draft or search for picks until the user confirms.
-
-## Step 4: Set the mode per leg
-
-- Ask for the home airport if it is not obvious from the trips found.
-- A leg that ends at the home airport is **returning**. Any other leg is **leaving**.
-- One-way trips with no clear home airport: ask.
+- Use what the user said: heading out is **leaving**, coming home is **returning**.
+- If they didn't say, a leg that ends at their home airport is returning and any other leg is leaving. Ask only if it's unclear.
 - Skip legs shorter than about 75 minutes and say so.
 
-## Step 5: Overgenerate
+## Step 4: Overgenerate
 
 For each leg, draft 4 candidate movies following `rubric.md` (tiers, mode mood, runtime fit). Do not show these to the user.
 
-## Step 6: Verify every candidate
+## Step 5: Verify every candidate
 
 Use web search for each candidate. Good queries: `<title> <year> streaming`, `<title> <year> justwatch`, `<title> runtime`.
 
@@ -69,13 +52,13 @@ Drop a candidate if existence, year, or runtime cannot be confirmed, or if it ha
 
 If the trip is international, keep availability US-based and add one line noting that catalogs differ by country.
 
-## Step 7: Select
+## Step 6: Select
 
 Keep the best 2 per leg, in this order of preference: fits the flight, then strongest tier match, then mood. On long flights (about 6 h or more) a double feature is allowed. Dedupe across all legs.
 
-## Step 8: Output
+## Step 7: Output
 
-Write one block per leg in the format below, then the footer, then the JSON block. See `examples/` for full examples. Keep the "why" to one sentence.
+Write one block per leg in the format below, then the footer. See `examples/` for full examples. Keep the "why" to one sentence.
 
 ```
 LAS to DEN · Returning · about 2 h · [date]
@@ -91,4 +74,3 @@ LAS to DEN · Returning · about 2 h · [date]
 Checked [today's date], US availability. Download before you board.
 ```
 
-Then append a fenced `json` block that matches `schema/seatback-output.schema.json`. A future web viewer will render this block, so keep it valid and complete.

@@ -1,0 +1,32 @@
+name: Deploy API to Fastly
+
+# Redeploys the Seatback API whenever app/ or the shared prompt changes.
+# Needs the FASTLY_API_TOKEN repository secret. Without it, this skips and stays green.
+# ANTHROPIC_API_KEY and SEATBACK_PASSCODE secrets are optional here: set them only to rotate.
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "shared/**", ".github/workflows/fastly.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: fastly-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Fastly CLI
+        run: npm install -g @fastly/cli@17.3.0
+      - name: Deploy
+        env:
+          FASTLY_API_TOKEN: ${{ secrets.FASTLY_API_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SEATBACK_PASSCODE: ${{ secrets.SEATBACK_PASSCODE }}
+        run: bash app/scripts/deploy.sh

@@ -24,7 +24,8 @@ jobs:
         run: |
           mkdir -p _site pkg/seatback
           cp -r web/. _site/
-          cp -r SKILL.md rubric.md examples schema pkg/seatback/
+          cp shared/prompt.js _site/prompt.js
+          cp -r SKILL.md rubric.md examples pkg/seatback/
           (cd pkg && zip -qr ../_site/seatback-skill.zip seatback)
           ls -la _site
 

@@ -1,0 +1,23 @@
+# Seatback API on Fastly Compute.
+# No service_id here: scripts/deploy.sh finds or creates the "seatback" service by name.
+manifest_version = 3
+name = "seatback"
+description = "Seatback: movie picks matched to your flight"
+authors = ["Conner Downey"]
+language = "javascript"
+
+[scripts]
+build = "npm run build"
+
+# Local testing only (fastly compute serve). The anthropic backend points at a mock.
+[local_server]
+  [local_server.backends]
+    [local_server.backends.anthropic]
+      url = "http://127.0.0.1:8787"
+  [local_server.secret_stores]
+    [[local_server.secret_stores.seatback]]
+      key = "anthropic_api_key"
+      data = "local-test-key"
+    [[local_server.secret_stores.seatback]]
+      key = "access_code"
+      data = "letmein"

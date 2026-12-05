@@ -163,42 +163,21 @@ Read-only. Nothing is stored. Email content stays in the session and is used onl
 
 ---
 
-## Update: how the skill delivers output
+## Current shape (December 2026)
 
-A skill cannot render a UI by itself, so delivery is two stages.
+Seatback now comes in three forms. None of them reads Gmail; each one asks for the next trip.
 
-**MVP part 1 (this build): text.** The skill returns readable text per leg, plus a fenced JSON block that follows `schema/seatback-output.schema.json`. Text is what gets evaluated.
+1. **Claude skill** (`SKILL.md`, `rubric.md`, `examples/`): text output inside Claude. Downloadable from the site.
+2. **Claude artifact** (`web/index.html` published as an artifact): the same page, running inside Claude on each viewer's own Claude plan, so it costs Conner nothing. It cannot search the web, so where-to-watch is labeled as Claude's best guess.
+3. **Web app** (`web/` on GitHub Pages plus `app/` on Fastly Compute): passcode-protected. The page sends the trip to the Fastly API, which calls Claude with web search, verifies the picks and streams progress back. Uses Conner's Claude API key, so the passcode and a spend cap in the Claude Console keep costs bounded.
 
-**MVP part 2: static viewer.** A single static page (plain HTML, CSS, and JavaScript, no backend) that takes the JSON block and renders the boarding-pass UI from the mockup. Two ways to load data:
-1. Paste the JSON into a text box
-2. Open a link with the JSON encoded in the URL hash, so results can be shared
+The prompt for 2 and 3 lives in one place, `shared/prompt.js`.
 
-Why this shape:
-- Deploys to GitHub Pages or Netlify by dropping the folder in, with no build step
-- Gmail and Calendar access stays inside Claude. The website never touches email, which keeps the privacy story simple
-- The same JSON later feeds the web app and the iOS app
+Decisions:
+- JavaScript on Compute, not Python: the Python SDK does not yet document Secret Store access, which is where the API key lives.
+- Claude's streaming API, so bytes keep flowing during searches, plus 60 second backend timeouts and a 100 second app deadline under Compute's 2 minute wall-clock limit.
+- Dropped: the JSON output block, the paste-JSON viewer, share links and the schema.
 
-The site can also include a sample gallery (viewer loading saved example JSON) as the public demo for people who do not use Claude.
-
-**Decision to revisit:** an Artifact-based viewer inside Claude is possible, but it does not help the public demo, so the static viewer is the target.
-
-## Small changes from the original plan
-
-- Download status now has a fourth value, `unconfirmed`, for when sources do not say. Better than guessing yes or no.
-- Golden examples carry placeholder availability fields on purpose. Cowork should fill them by running the verify step once.
-
-## Update: MVP part 2 is built (`web/index.html`)
-
-One self-contained static page, no build step, no backend:
-- Paste-JSON box, parses and validates against the shape of `schema/seatback-output.schema.json`
-- Three sample buttons load the golden examples as clearly-labeled demo data (`"demo": true` in the JSON, with streaming fields marked as illustrative, since real catalogs weren't verified for the samples)
-- "Copy shareable link" base64-encodes the result JSON into the URL hash (`#data=...`) so a result can be shared with no server at all
-- Visual language carries over from the mockup canvas: navy and amber, Space Mono for route codes and headline (an airport-departure-board reference, grounded in the subject rather than a generic choice), DM Sans for body
-- Deploys to GitHub Pages or Netlify by dropping `web/` in; see `web/DEPLOY.md`
-
-**Known limitation:** long multi-leg trips produce long share links, since the whole JSON lives in the URL. Fine for personal use. If that becomes annoying, the fix is a small backend that stores JSON and returns a short id — which is really the start of MVP part 3, the real web app.
-
-**Not yet done:**
-- Haven't run the skill against a real inbox, so the schema hasn't been tested against real output yet, only hand-written samples
-- No visual QA pass (hasn't been opened in a browser)
-- GitHub repo doesn't exist yet, so the footer's GitHub link and `DEPLOY.md`'s GitHub Pages steps are unverified against a real repo
+Not yet done:
+- First real run against the live Claude API (tested so far against a local mock of the API in Viceroy)
+- Running the skill on a real trip

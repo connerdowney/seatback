@@ -1,43 +1,51 @@
 # Seatback
 
-Movie picks for your flight. Seatback finds your upcoming flight in Gmail or Google Calendar, confirms it with you, then recommends movies matched to the destination, the flight length, and whether you are leaving or returning. Every pick is verified, with where it streams and whether you can download it before you board.
-
-Example: flying to Las Vegas, you get Ocean's Eleven. Flying home, you get The Hangover.
+Movie picks for your flight. Tell Seatback where you're flying, and it picks two movies that fit the destination, the time in the air, and whether you're heading out or coming home. Flying to Las Vegas gets you Ocean's Eleven. Flying home gets you The Hangover.
 
 A personal project, built to be fun and to show a real method for keeping an LLM feature honest: a rubric, golden examples, a verify step, and an eval set.
 
+## Three ways to use it
+
+| | Where | Costs | Checks where movies stream? |
+|---|---|---|---|
+| **Website** | [connerdowney.github.io/seatback](https://connerdowney.github.io/seatback/) | Passcode only (uses my Claude API key) | Yes, live web search |
+| **In Claude** | A Claude artifact | Free, runs on your own Claude plan | Best guess, not a live check |
+| **Claude skill** | Download from the site, add as a custom skill | Your Claude plan | Yes, when web search is on |
+
 ## How it works
 
-1. Finds your trip (Gmail, then Calendar)
-2. Confirms the itinerary with you
-3. Drafts four candidates per leg, guided by `rubric.md` and `examples/`
-4. Verifies each with web search: exists, year, runtime, US availability, download support
-5. Keeps the best two per leg and returns them as text plus a JSON block
+1. You give the trip: from, to, heading out or coming home, optional date.
+2. Claude profiles the destination and drafts candidates in three tiers: on the nose, vibe, and made there.
+3. It picks for the mood (anticipation on the way out, afterglow on the way home) and for runtime fit against the flight time.
+4. On the website, Claude verifies each pick with web search: that it exists, its runtime, which US service streams it, and whether you can download it before you board.
 
-## Install
+## Architecture
 
-Download `seatback-skill.zip` from the site (https://connerdowney.github.io/seatback/) and add it as a custom skill in Claude. You need Gmail and Google Calendar connected for automatic trip detection. Without them, Seatback asks you for the route and date.
+- `web/index.html`: the page. On GitHub Pages it calls the Fastly API. Published as a Claude artifact, the same file detects that it's inside Claude and asks Claude directly instead.
+- `shared/prompt.js`: the rubric, tone examples and output rules, shared by both.
+- `app/`: the API on Fastly Compute (JavaScript). It checks the passcode, calls the Claude API with web search, and streams progress lines back as Claude searches. The API key and passcode live in a Fastly secret store.
+- `app/scripts/deploy.sh`: idempotent setup and deploy. Creates the service, backend, domain and secret store on the first run, then clones, uploads and activates on every run.
+- `SKILL.md`, `rubric.md`, `examples/`: the Claude skill. `evals/`: test destinations and the pass checklist.
+
+Decisions worth noting:
+- **JavaScript on Compute, not Python.** The Python SDK doesn't document Secret Store access yet, and that's where the API key lives.
+- **Streaming end to end.** Claude's streaming API keeps bytes flowing while it searches, the backend allows 60 seconds between bytes, and the app stops itself at 100 seconds, under Compute's 2 minute limit.
+- **Passcode plus spend cap.** The website spends real API credits, so it's gated, and the API key has a monthly limit in the Claude Console.
+
+## Run the API locally
+
+```sh
+cd app
+npm install
+npm run build
+node test/mock-anthropic.mjs &           # stand-in for the Claude API
+fastly compute serve --skip-build        # passcode is "letmein" locally
+```
+
+## Deploy the API
+
+See [app/DEPLOY.md](app/DEPLOY.md).
 
 ## Privacy
 
-Read-only. Nothing is stored. Email and calendar content stays in the session and is used only to find trip details.
-
-## Viewer
-
-`web/index.html` is a self-contained static page that renders the skill's JSON block as a boarding-pass style view. Paste the JSON, or load one of the three sample trips. See `web/DEPLOY.md` for GitHub Pages and Netlify instructions.
-
-## Roadmap
-
-- MVP part 1: text output (this repo) — done
-- MVP part 2: static viewer, deployable on GitHub Pages or Netlify — done (`web/`)
-- Later: TV episodes, books, hotels and other trips, a real backend for short share links, iOS app
-
-## Repo layout
-
-- `SKILL.md`: the skill
-- `rubric.md`: how picks are chosen
-- `examples/`: golden examples
-- `evals/`: test destinations and checklist
-- `schema/`: JSON schema for the output block
-- `web/`: the static viewer and its deploy instructions
-- `PLAN.md`: build brief
+Nothing is stored. The trip you type is sent to Claude to make the picks and isn't kept.

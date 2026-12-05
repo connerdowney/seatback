@@ -2,3 +2,6 @@
 .DS_Store
 _site/
 pkg/
+app/bin/
+app/pkg/
+app/node_modules/

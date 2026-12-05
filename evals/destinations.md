@@ -27,7 +27,6 @@ Las Vegas to Denver, returning, about 2 h.
 - [ ] Leaving and returning picks feel meaningfully different
 - [ ] No title repeated across legs of the same trip
 - [ ] "Why" lines are one sentence, specific, and spoiler free
-- [ ] Output includes a valid JSON block
 
 A destination passes when every item is checked.
 
